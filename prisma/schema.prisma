@@ -1,0 +1,110 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String            @id @default(uuid())
+  clerkUserId     String            @unique
+  email           String            @unique
+  name            String?
+  imageUrl        String?
+  industry        String?           // Combined industry-subindustry (e.g., "tech-software-development")
+  industryInsight IndustryInsight?  @relation(fields: [industry], references: [industry])
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  // Profile fields
+  bio             String?
+  experience      Int?
+  skills          String[]          // Array of skills
+
+  // Relations
+  assessments     Assessment[]
+  resume          Resume?
+  coverLetter     CoverLetter[]
+}
+
+model Assessment {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  quizScore       Float
+  questions       Json[]    // [{question, answer, userAnswer, isCorrect}]
+  category        String    // "Technical", "Behavioral", etc.
+  improvementTip  String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Resume {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id])
+  content     String    @db.Text
+  atsScore    Float?
+  feedback    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model CoverLetter {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  content         String
+  jobDescription  String?
+  companyName     String
+  jobTitle        String
+  status          String    @default("draft")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model IndustryInsight {
+  id                String    @id @default(cuid())
+  industry          String    @unique  // e.g., "tech-software-development"
+
+  // Relations
+  users             User[]
+
+  // Salary data
+  salaryRanges      Json[]    // [{ role, min, max, median, location? }]
+
+  // Industry insights
+  growthRate        Float
+  demandLevel       String
+  topSkills         String[]
+  recommendedSkills String[]
+  marketOutlook     String
+  keyTrends         String[]
+
+  // 2025 Additions
+  aiImpact          String?
+  remoteWorkStats   Json?     // { remoteFriendly: true, hybrid: "60%", fullyRemoteRoles: "30%" }
+  hiringForecast    String?
+  topEmployers      String[]
+  certifications    String[]
+  emergingRoles     String[]
+  careerTracks      Json[]    // [{ level: "Entry", roles: [...] }, { level: "Mid", roles: [...] }]
+
+  lastUpdated       DateTime  @default(now())
+  nextUpdate        DateTime
+
+  @@index([industry])
+}
